@@ -464,13 +464,23 @@
 
     async function loadWishes() {
       try {
-        const { data, error } = await supabaseClient
-          .from("wishes")
-          .select("*")
-          .order("created_at", { ascending: false });
+        // Supabase returns at most 1000 rows per request: read comments page by page
+        let data = [], error = null;
+        for (let from = 0; ; from += 1000) {
+          const page = await supabaseClient
+            .from("wishes")
+            .select("*")
+            .neq("status", "Love")
+            .order("created_at", { ascending: false })
+            .range(from, from + 999);
+          if (page.error) { error = page.error; break; }
+          data = data.concat(page.data);
+          if (page.data.length < 1000) break;
+        }
 
-        if (!error && Array.isArray(data)) {
+        if (!error) {
           allWishes = data;
+          refreshLove();
           updateStats();
           renderList();
         } else {
@@ -481,17 +491,28 @@
       }
     }
 
+    let loveRows = 0;
+    async function refreshLove() {
+      const { count, error } = await supabaseClient
+        .from("wishes")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "Love");
+      if (!error && typeof count === "number") { loveRows = count; updateStats(); }
+    }
+
     function subscribeRealtime() {
       try {
         supabaseClient
           .channel("admin:wishes")
           .on("postgres_changes", { event: "*", schema: "public", table: "wishes" }, (payload) => {
             if (payload.eventType === "INSERT") {
+              if (payload.new.status === "Love") { refreshLove(); return; }
               if (!allWishes.some(w => w.id === payload.new.id)) {
                 allWishes = [payload.new, ...allWishes];
               }
             } else if (payload.eventType === "DELETE") {
               allWishes = allWishes.filter(w => w.id !== payload.old.id);
+              refreshLove();
             }
             updateStats();
             renderList();
@@ -504,14 +525,13 @@
 
     function updateStats() {
       const normalWishes = allWishes.filter(w => (w.status || "") !== "Love");
-      const loveWishes = allWishes.filter(w => (w.status || "") === "Love");
 
       const total = normalWishes.length;
       const hadirList = normalWishes.filter(w => (w.status || "").toLowerCase().includes("hadir") && !(w.status || "").toLowerCase().includes("tidak"));
       const hadir = hadirList.length;
       const tidak = normalWishes.filter(w => (w.status || "").toLowerCase().includes("tidak")).length;
       const totalPax = hadirList.reduce((acc, curr) => acc + (parseInt(curr.count, 10) || 1), 0);
-      const totalLove = 88 + loveWishes.length;
+      const totalLove = 88 + loveRows;
 
       document.getElementById("statTotal").textContent = total;
       document.getElementById("statHadir").textContent = hadir;

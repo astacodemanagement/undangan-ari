@@ -70,6 +70,70 @@
 
   /* envelope */
   const gate = $('.gate');
+  /* the flower string is reeled into the heart: every flower slides along the thread, none of them shrinks in place */
+  const GARLAND = { path: [[30,918],[75,875],[110,822],[160,768],[190,725],[230,690],[265,660],[312,618],[345,592],[392,552],[440,528],[490,505],[545,487],[600,460],[670,437],[760,402],[835,378],[905,362],[990,353],[1065,354],[1120,361],[1192,378],[1275,415],[1325,440],[1372,478],[1405,522],[1400,575],[1370,630],[1308,690],[1230,730],[1165,760],[1065,790],[998,798],[940,815],[862,813],[790,803],[705,782],[625,757],[535,725],[490,690],[443,672],[418,620],[415,560],[440,505],[485,450],[537,385],[568,338],[592,288],[600,228],[578,170],[515,114],[430,84],[365,86],[310,114],[268,154],[238,212],[260,252],[280,300],[322,314],[368,343],[455,368],[537,388]], beads: [[428,84,26],[364,86,24],[474,80,16],[522,115,36],[312,114,24],[566,135,16],[269,153,29],[580,172,26],[236,211,22],[600,232,32],[264,252,28],[590,290,28],[280,301,19],[321,313,26],[368,341,23],[562,340,20],[1068,351,25],[978,351,28],[906,363,29],[1118,362,26],[454,368,28],[1014,368,22],[404,366,16],[1190,378,28],[833,380,28],[536,386,28],[761,402,31],[1230,394,16],[1276,416,26],[518,418,20],[669,438,30],[719,424,16],[1326,438,26],[484,446,24],[600,460,26],[1372,478,32],[546,485,20],[441,504,26],[492,502,20],[1408,522,26],[396,552,44],[1397,574,29],[344,594,20],[308,618,29],[420,616,28],[1370,630,30],[268,658,21],[444,674,22],[1353,672,18],[1307,690,29],[225,690,24],[494,690,26],[535,726,25],[1272,720,16],[1230,730,26],[189,725,19],[628,760,30],[1165,762,32],[578,756,16],[158,771,23],[704,782,26],[1064,788,26],[995,798,28],[1118,792,16],[789,802,27],[864,813,28],[734,803,16],[936,816,24],[108,825,24],[78,876,20],[42,908,24]] };
+  function pullGarland(duration) {
+    const img = $('img.env-garland');
+    if (!img || !img.naturalWidth || reducedMotion) return;
+    const canvas = document.createElement('canvas');
+    canvas.className = 'env-garland';
+    canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext('2d');
+    // smooth the traced points into closely spaced samples with their distance from the heart
+    const p = GARLAND.path, line = [];
+    for (let i = 0; i < p.length - 1; i++) {
+      const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], d = p[Math.min(p.length - 1, i + 2)];
+      for (let s = 0; s < 12; s++) {
+        const t = s / 12;
+        const at = k => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t);
+        const x = at(0), y = at(1), last = line[line.length - 1];
+        line.push({ x: x, y: y, s: last ? last.s + Math.hypot(x - last.x, y - last.y) : 0 });
+      }
+    }
+    const length = line[line.length - 1].s;
+    function point(s) {
+      let lo = 0, hi = line.length - 1;
+      while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (line[mid].s < s) lo = mid; else hi = mid; }
+      const a = line[lo], b = line[hi], t = Math.max(0, Math.min(1, (s - a.s) / ((b.s - a.s) || 1)));
+      return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, angle: Math.atan2(b.y - a.y, b.x - a.x) };
+    }
+    const beads = GARLAND.beads.map(([x, y, r]) => {
+      const near = line.reduce((best, q) => (Math.hypot(q.x - x, q.y - y) < Math.hypot(best.x - x, best.y - y) ? q : best));
+      return { x: x, y: y, r: r, s: near.s, home: point(near.s) };
+    }).sort((a, b) => b.s - a.s);
+    function draw(pulled) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (pulled < length) {
+        ctx.beginPath();
+        ctx.moveTo(line[0].x, line[0].y);
+        for (const q of line) { if (q.s > length - pulled) break; ctx.lineTo(q.x, q.y); }
+        ctx.strokeStyle = '#b8892f'; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.stroke();
+      }
+      beads.forEach(b => {
+        const s = b.s - pulled;
+        if (s < 0) return;
+        const now = point(s), near = Math.min(1, 0.35 + s / 140);
+        const keep = pulled ? Math.max(0, 1 - pulled / 220) : 1; // offset from the thread settles once it moves
+        ctx.save();
+        ctx.translate(now.x + (b.x - b.home.x) * keep, now.y + (b.y - b.home.y) * keep);
+        ctx.rotate(now.angle - b.home.angle);
+        const k = pulled && b.s < 140 ? 1 : near;
+        ctx.scale(pulled ? k : 1, pulled ? k : 1);
+        ctx.beginPath(); ctx.arc(0, 0, b.r, 0, Math.PI * 2); ctx.clip();
+        ctx.drawImage(img, b.x - b.r, b.y - b.r, b.r * 2, b.r * 2, -b.r, -b.r, b.r * 2, b.r * 2);
+        ctx.restore();
+      });
+    }
+    draw(0);
+    canvas.style.animation = 'none';
+    img.replaceWith(canvas);
+    const started = performance.now();
+    (function frame(now) {
+      const t = Math.min(1, Math.max(0, (now - started) / duration));
+      draw(t < 1 ? length * t * t * (1.6 - 0.6 * t) : length + 1); // slow tug first, then faster
+      if (t < 1 && canvas.isConnected) requestAnimationFrame(frame);
+    })(started);
+  }
   function finishOpen() { gate.remove(); reveal(); }
   function reveal() {
     document.body.classList.remove('locked');
@@ -90,10 +154,9 @@
     });
     void gate.offsetWidth;
     gate.classList.add('opening');
-    setTimeout(() => { reveal(); gate.classList.add('leaving'); }, 750);
-    setTimeout(finishOpen, 2600);
-    // fullscreen resizes the screen and would disturb the animation; the tap still counts for a few seconds
-    setTimeout(enterFull, 2650);
+    pullGarland(1500);
+    setTimeout(() => { reveal(); gate.classList.add('leaving'); }, 1600);
+    setTimeout(finishOpen, 3450);
   }
   $$('[data-open]').forEach(b => b.addEventListener('click', open));
 
@@ -117,19 +180,93 @@
     setTimeout(done, 6000);
   }
 
+  /* text motion: each kind of text arrives its own way, and replays when it comes back into view */
+  function textMotion() {
+    const seen = new IntersectionObserver(entries => entries.forEach(e => e.target.classList.toggle('tx-in', e.isIntersecting)), { threshold: 0.2 });
+    // one span per word keeps the script letters joined while they appear in order
+    function split(el) {
+      let i = 0;
+      Array.from(el.childNodes).forEach(child => {
+        if (child.nodeType !== 3 || !child.textContent.trim()) return;
+        const frag = document.createDocumentFragment();
+        child.textContent.split(/(\s+)/).forEach(part => {
+          if (!part.trim()) { if (part) frag.appendChild(document.createTextNode(' ')); return; }
+          const word = document.createElement('span');
+          word.className = 'tx-word';
+          word.textContent = part;
+          word.style.setProperty('--w', i++);
+          frag.appendChild(word);
+        });
+        child.replaceWith(frag);
+      });
+    }
+    function use(selector, type, words) {
+      $$(selector).forEach((el, n) => {
+        if (el.classList.contains('tx')) return;
+        el.classList.remove('reveal');
+        el.classList.add('tx', 'tx-' + (typeof type === 'function' ? type(n) : type));
+        if (words) split(el);
+        if (type === 'arab') { // clip an inner box: a clipped element is never reported as visible
+          const ink = document.createElement('span');
+          ink.className = 'tx-ink';
+          ink.append(...el.childNodes);
+          el.appendChild(ink);
+        }
+        seen.observe(el);
+      });
+    }
+    const side = n => (n % 2 ? 'right' : 'left');
+    use('.cover h1, .title, .person h2, .event h3, .place h3, .timeline h3', 'write', true);
+    use('.verse .arab, .card .arab', 'arab');
+    use('.verse p:not(.arab), blockquote.card, .closing .italic', 'words', true);
+    use('.couple-intro, .eyebrow:not(#cd-note), .person .role, .cover > p', 'track');
+    use('.big-date, .date-line, .number, .owner, .event .time', 'pop');
+    use('.person.bride h2 + p', 'right');
+    use('.person.groom h2 + p', 'left');
+    use('.parents p', side);
+    use('.lead, .closing > p:not(.eyebrow), #cd-note, .timeline .card > p:not(.eyebrow), .card.arch > p:not(.arab):not(.eyebrow), .place > p:not(.eyebrow)', side);
+  }
+
+  /* closing: a plum curtain parts, then the envelope and its thank-you card appear */
+  function thankYouCurtain() {
+    const ty = $('.ty'), stage = $('.ty-section');
+    const curtain = node('div', 'curtain');
+    curtain.setAttribute('aria-hidden', 'true');
+    ['drape l', 'drape r', 'valance', 'tie l', 'tie r'].forEach(name => {
+      const part = node('div', name);
+      part.appendChild(node('i', ''));
+      curtain.appendChild(part);
+    });
+    for (let i = 0; i < 16; i++) {
+      const petal = node('b', '');
+      petal.style.cssText = '--x:' + (8 + Math.random() * 84) + '%;--d:' + (1.2 + Math.random() * 4) + 's;--t:' + (4.5 + Math.random() * 3) +
+        's;--s:' + (6 + Math.random() * 7) + 'px;--m:' + (Math.random() * 80 - 40) + 'px';
+      curtain.appendChild(petal);
+    }
+    stage.appendChild(curtain);
+    let timers = [];
+    new IntersectionObserver(([e]) => {
+      if (e.intersectionRatio >= 0.45 && !timers.length) {
+        // hold the closed curtain a moment so it is seen, then part it
+        timers = [setTimeout(() => stage.classList.add('parted'), 500), setTimeout(() => ty.classList.add('open'), 1300)];
+      } else if (!e.isIntersecting) { // replay only after it has fully left the screen
+        timers.forEach(clearTimeout);
+        timers = [];
+        stage.classList.remove('parted');
+        ty.classList.remove('open');
+      }
+    }, { threshold: [0, 0.45] }).observe(stage);
+  }
+
   /* reveal on scroll: started once the envelope is gone */
   let revealing = false;
   function startReveals() {
     if (revealing) return;
     revealing = true;
     const seen = new IntersectionObserver(entries => entries.forEach(e => e.target.classList.toggle('in', e.isIntersecting)), { threshold: 0.08 });
+    textMotion(); // before observing, as it takes some elements over from .reveal
     $$('.reveal').forEach(el => seen.observe(el));
-    const ty = $('.ty');
-    new IntersectionObserver(([e]) => {
-      // replay only after it has fully left the screen
-      if (e.intersectionRatio >= 0.35) ty.classList.add('open');
-      else if (!e.isIntersecting) ty.classList.remove('open');
-    }, { threshold: [0, 0.35] }).observe(ty);
+    thankYouCurtain();
   }
 
   /* floating petals on the cover */
@@ -152,7 +289,7 @@
         p.x += p.vx + Math.sin(p.angle) * 0.3; p.y += p.vy; p.angle += p.spin;
         if (p.x > w + 10) p.x = -10;
         if (p.y > h + 10) { p.y = h * 0.45; p.x = Math.random() * w; }
-        ctx.fillStyle = 'rgba(238,208,212,' + p.alpha + ')';
+        ctx.fillStyle = 'rgba(243,223,182,' + p.alpha + ')';
         ctx.beginPath(); ctx.ellipse(p.x, p.y, p.size * 1.4, p.size * 0.8, p.angle, 0, Math.PI * 2); ctx.fill();
       });
       frameId = onScreen ? requestAnimationFrame(draw) : 0;
@@ -280,6 +417,14 @@
     say('Terima kasih, ucapanmu sudah terkirim.');
   });
 
+  // counted by the database, so a tap is never added twice
+  function refreshLove() {
+    if (!db) return;
+    db.from('wishes').select('id', { count: 'exact', head: true }).eq('status', 'Love').then(r => {
+      if (!r.error && typeof r.count === 'number') { love = 88 + r.count; showLove(); }
+    });
+  }
+
   function connect() {
     const cfg = window.SUPABASE_CONFIG || {};
     const url = (cfg.url || '').trim().replace(/\/rest\/v1\/?$/, '');
@@ -288,14 +433,12 @@
     db.from('wishes').select('*').neq('status', 'Love').order('created_at', { ascending: false }).limit(100).then(r => {
       if (!r.error && Array.isArray(r.data)) { wishes = r.data; saveWishes(); }
     });
-    db.from('wishes').select('id', { count: 'exact', head: true }).eq('status', 'Love').then(r => {
-      if (!r.error && typeof r.count === 'number') { love = 88 + r.count; showLove(); }
-    });
+    refreshLove();
     db.channel('public:wishes').on('postgres_changes', { event: '*', schema: 'public', table: 'wishes' }, p => {
-      if (p.eventType === 'DELETE' && p.old) wishes = wishes.filter(w => w.id !== p.old.id);
+      if (p.eventType === 'DELETE' && p.old) { wishes = wishes.filter(w => w.id !== p.old.id); refreshLove(); }
       else if (p.eventType === 'INSERT' && p.new) {
         const item = p.new;
-        if (item.status === 'Love') { love += 1; showLove(); return; }
+        if (item.status === 'Love') { refreshLove(); return; }
         if (wishes.some(w => w.id === item.id)) return;
         const i = wishes.findIndex(w => String(w.id).startsWith('temp_') && w.name === item.name && w.msg === item.msg);
         if (i >= 0) wishes[i] = item; else wishes.unshift(item);
@@ -307,7 +450,7 @@
   $('.love').addEventListener('click', () => {
     love += 1; showLove();
     if (db) db.from('wishes').insert([{ name: to || 'Tamu Undangan', msg: '❤️ Kirim Doa Cinta', status: 'Love', count: 1 }])
-      .then(r => { if (r.error) console.error('Gagal simpan love:', r.error); });
+      .then(r => { if (r.error) console.error('Gagal simpan love:', r.error); refreshLove(); });
     for (let i = 0; i < 12; i++) setTimeout(() => {
       const img = node('img', 'particle');
       img.src = 'assets/' + (i % 3 ? 'plum-blossom-real.webp' : 'plum-petal-real.webp');
