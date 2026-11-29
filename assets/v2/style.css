@@ -54,8 +54,8 @@ section { position: relative; }
 /* ---------- envelope screen ---------- */
 .gate { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
   padding: 6vh 0 max(18px, env(safe-area-inset-bottom)); overflow: hidden;
-  background: linear-gradient(180deg, rgba(104,62,88,.84), rgba(76,36,62,.9)), url("bg.webp") center / cover; transition: opacity .5s ease; }
-.gate.leaving { opacity: 0; pointer-events: none; }
+  background: linear-gradient(180deg, rgba(104,62,88,.84), rgba(76,36,62,.9)), url("bg.webp") center / cover; transition: translate 1.8s cubic-bezier(.23,.56,.38,.78); }
+.gate.leaving { translate: 0 -120%; pointer-events: none; }
 .gate-logo { width: min(68%, 290px, 36vh); }
 .stage { position: relative; width: min(100%, 440px, 66vh); aspect-ratio: 600 / 640; container-type: inline-size; }
 .stage > * { position: absolute; }
@@ -69,15 +69,11 @@ section { position: relative; }
 .env-to .guest { font-size: 5.2cqw; font-weight: 700; margin-top: 1.5cqw; color: #fff; }
 .env-to .small { font-size: 2.8cqw; color: var(--gold-2); margin-top: 1.2cqw; }
 .env-front { z-index: 3; pointer-events: none; }
-.env-peony { z-index: 4; right: -1%; bottom: 57%; width: 19%; animation: sway 5.6s ease-in-out infinite; }
-.env-garland { z-index: 4; right: -1%; bottom: 8%; width: 55%; pointer-events: none; animation: sway 6.4s ease-in-out infinite reverse; }
-.env-open { z-index: 5; left: 35%; bottom: -1%; width: 30%; padding: 0; border: 0; background: none; transform-origin: 50% 90%; animation: sway 4.4s ease-in-out infinite; }
+.env-peony { z-index: 4; right: -1%; bottom: 57%; width: 19%; }
+.env-garland { z-index: 4; right: -1%; bottom: 8%; width: 55%; pointer-events: none; }
+.env-open { z-index: 5; left: 35%; bottom: -1%; width: 30%; padding: 0; border: 0; background: none; transform-origin: 50% 90%; }
 .open-label { border: 0; background: none; color: var(--gold-2); font-size: 18px; padding: 8px 24px; animation: pulse 2.2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .55; } }
-.stage > *, .gate-logo, .open-label { transition: translate .75s cubic-bezier(.55,.06,.68,.19), scale .75s cubic-bezier(.55,.06,.68,.19), opacity .75s ease; }
-.gate.opening .stage > * { translate: var(--fx, 0) var(--fy, 0); scale: 0; opacity: 0; }
-.gate.opening .gate-logo, .gate.opening .open-label { opacity: 0; scale: .85; }
-
 /* ---------- cover ---------- */
 .cover { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; overflow: hidden; }
 .cover-bg { position: absolute; inset: 0; background: url("bg.webp") center / cover; }
@@ -260,3 +256,32 @@ dialog .row button.wa { background: #1f9d55; }
   .ty .letter { translate: 0 0; }
   .ty, .ty .rose, .letter-in > * { opacity: 1; translate: 0 0; scale: 1; }
 }
+
+/* small flowers drifting up around the thank-you card */
+.ty .up { z-index: 5; bottom: 8%; pointer-events: none; opacity: 0; }
+.ty.open .up { animation: flowerUp var(--t) cubic-bezier(.35,.2,.5,1) var(--d) infinite; }
+@keyframes flowerUp {
+  0% { opacity: 0; translate: 0 8cqw; rotate: -14deg; scale: .6; }
+  15% { opacity: .95; }
+  50% { translate: var(--x) -55cqw; rotate: 12deg; scale: 1; }
+  80% { opacity: .85; }
+  100% { opacity: 0; translate: 0 -120cqw; rotate: -10deg; scale: .85; }
+}
+@media (prefers-reduced-motion: reduce) { .ty .up { display: none; } }
+
+/* envelope entrance: each part settles in from its own direction */
+.gate-logo { animation: inZoomOut 1.2s ease .7s backwards; }
+.env-back { animation: inZoomOutUp 1.25s ease backwards; }
+.env-front { animation: inZoomOutUp 1.2s ease .3s backwards; }
+.env-photo { animation: inUp .9s ease .45s backwards; }
+.env-to { animation: inUp 1.35s ease .5s backwards; }
+.env-peony { animation: inRight 1.2s ease .7s backwards; }
+.env-garland, .env-open { animation: inZoom 1.35s ease .65s backwards; }
+@keyframes inZoomOutUp { from { opacity: 0; transform: translateY(100px) scale(1.2); } }
+@keyframes inZoomOut { from { opacity: 0; transform: scale(1.2); } }
+@keyframes inUp { from { opacity: 0; transform: translateY(100px); } }
+@keyframes inRight { from { opacity: 0; transform: translateX(-100px); } }
+@keyframes inZoom { from { opacity: 0; transform: scale(.6); } }
+/* on open: photo, name card and side flower are drawn into the envelope, then the screen lifts away */
+.env-photo, .env-to, .env-peony { transition: translate .75s cubic-bezier(.55,.085,.68,.53), scale .75s cubic-bezier(.55,.085,.68,.53), opacity .75s cubic-bezier(.55,.085,.68,.53); }
+.gate.opening .env-photo, .gate.opening .env-to, .gate.opening .env-peony { animation: none; translate: var(--fx, 0) var(--fy, 0); scale: 0; opacity: 0; }

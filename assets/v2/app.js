@@ -70,8 +70,8 @@
 
   /* envelope */
   const gate = $('.gate');
-  function finishOpen() {
-    gate.remove();
+  function finishOpen() { gate.remove(); reveal(); }
+  function reveal() {
     document.body.classList.remove('locked');
     document.body.classList.add('opened');
     startReveals();
@@ -79,18 +79,21 @@
   function open() {
     if (gate.classList.contains('opening')) return;
     play();
-    enterFull(); // after the media, because it can consume the tap
     scrollTo(0, 0);
     const stage = $('.stage').getBoundingClientRect();
     const cx = stage.left + stage.width / 2, cy = stage.bottom - stage.height * 0.15;
-    $$('.stage > *').forEach(el => {
+    $$('.env-photo, .env-to, .env-peony').forEach(el => {
+      el.style.animation = 'none'; // measure the resting position, not a half-finished entrance
       const r = el.getBoundingClientRect();
       el.style.setProperty('--fx', (cx - r.left - r.width / 2) + 'px');
       el.style.setProperty('--fy', (cy - r.top - r.height / 2) + 'px');
     });
+    void gate.offsetWidth;
     gate.classList.add('opening');
-    setTimeout(() => { document.body.classList.add('opened'); gate.classList.add('leaving'); }, 750);
-    setTimeout(finishOpen, 1300);
+    setTimeout(() => { reveal(); gate.classList.add('leaving'); }, 750);
+    setTimeout(finishOpen, 2600);
+    // fullscreen resizes the screen and would disturb the animation; the tap still counts for a few seconds
+    setTimeout(enterFull, 2650);
   }
   $$('[data-open]').forEach(b => b.addEventListener('click', open));
 
