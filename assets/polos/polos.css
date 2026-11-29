@@ -1,0 +1,33 @@
+/* Trial theme: plain cream pages with plum cards. Loaded after assets/v2/style.css. */
+:root { --paper: #f6efe6; --ink: #5a3547; --ink-soft: #8c5673; }
+body, .backdrop { background: var(--paper) !important; }
+/* loading, envelope and cover keep the main invitation's look: only sprays further down get a shadow */
+.spray { filter: saturate(1.25) brightness(.94) drop-shadow(0 3px 5px rgba(90,53,71,.28)); }
+
+/* text that sits directly on the paper */
+.pad { color: var(--ink); }
+.pad > p, .pad > h2, .pad > .title, .pad > .eyebrow, .pad > .lead, .pad > .big-date, .pad > .big-date *,
+.person, .person p, .person h2, .person .role, .closing p, .closing .parents p {
+  color: var(--ink) !important; text-shadow: none !important; }
+.pad > .eyebrow, .person .role, .closing .eyebrow { color: var(--ink-soft) !important; }
+.amp { color: rgba(140,86,115,.45); }
+.card { color: var(--cream); box-shadow: 0 18px 32px -20px rgba(90,53,71,.55); }
+.timeline::before { background: rgba(140,86,115,.25); }
+.progress { background: var(--ink-soft); }
+.timeline .dot { background: var(--ink); color: #fff3d9; }
+.btn.light { box-shadow: 0 0 0 1px rgba(140,86,115,.35); }
+.ty-section { background: var(--paper); }
+
+.card .chips button:not(.on) { color: #f7edf2; }
+
+/* ---------- selected sections get their own backdrop: photo for the event, plum bands for gift and closing ---------- */
+.pad:has(.event) { margin-top: 24px; padding-bottom: 56px;
+  background: linear-gradient(180deg, rgba(48,22,40,.72), rgba(48,22,40,.5) 45%, rgba(48,22,40,.78)), url("../v2/bg-gunung.webp") center / cover; }
+.pad:has(.bank) { margin: 24px 0; padding-bottom: 56px; background: linear-gradient(180deg, #5a3547, #45273a); }
+.pad.closing { margin-top: 28px; padding-bottom: 34px; background: #5a3547; }
+.ty-section { background: linear-gradient(180deg, #5a3547, #3a2030); }
+section.pad:has(.event) > p, section.pad:has(.event) > h2, section.pad:has(.event) > .big-date, section.pad:has(.event) > .big-date *,
+section.pad:has(.bank) > p, section.pad:has(.bank) > h2,
+section.pad.closing p, section.pad.closing .parents p { color: #f7edf2 !important; text-shadow: 0 2px 10px rgba(0,0,0,.45) !important; }
+section.pad:has(.event) > h2, section.pad:has(.bank) > h2, section.pad:has(.event) > .big-date, section.pad:has(.event) > .big-date * { color: #f3dfb6 !important; }
+section.pad:has(.event) > .eyebrow, section.pad:has(.bank) > .eyebrow, section.pad.closing .eyebrow { color: #e7d3a6 !important; }
