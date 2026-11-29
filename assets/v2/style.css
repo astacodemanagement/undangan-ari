@@ -629,3 +629,9 @@ body.opened .cover .corner.r { animation-delay: 2.9s, 5.5s; animation-duration: 
   .gate-logo { width: min(56%, 230px, 27vh); }
   .gate .stage { width: min(100%, 440px, 57vh); top: -1vh; }
 }
+
+/* flowers on the prayer card: one hugging the top right, one the bottom left */
+.card.doa { margin-block: 24px 26px; }
+.card.doa > .spray { z-index: 2; }
+.card.doa > .spray.r { top: -34px; right: -24px; width: 54%; }
+.card.doa > .spray.l { left: -22px; bottom: -30px; width: 50%; aspect-ratio: 640 / 429; background-image: url("corner-bottom.webp"); transform-origin: 10% 90%; }
