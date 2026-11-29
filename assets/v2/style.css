@@ -1,5 +1,5 @@
 :root { --plum: #5a3547; --deep: #45273a; --gold: #e7d3a6; --gold-2: #f3dfb6; --cream: #fffaf3; --ink: #f7edf2;
-  --serif: "Instrument Serif", Georgia, serif; --script: "Great Vibes", "Pinyon Script", cursive; --sans: "DM Sans", system-ui, sans-serif; }
+  --serif: "Instrument Serif", Georgia, serif; --script: "Alex Brush", cursive; --sans: "DM Sans", system-ui, sans-serif; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { -webkit-text-size-adjust: 100%; }
 body { background: #241320; color: var(--ink); font-family: var(--serif); font-size: 17px; line-height: 1.6; text-align: center; }
@@ -12,14 +12,14 @@ a { color: inherit; }
 
 /* ---------- layout ---------- */
 .backdrop { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; z-index: -1;
-  background: linear-gradient(180deg, rgba(88,40,70,.55), rgba(66,28,54,.64)), url("bg.webp") center / cover; }
+  background: linear-gradient(180deg, rgba(88,40,70,.55), rgba(66,28,54,.64)), url("bg-gunung.webp") center / cover; }
 .page { position: relative; max-width: 480px; margin: 0 auto; overflow: hidden; }
 .side { display: none; }
 @media (min-width: 961px) {
   .backdrop { left: auto; right: 0; width: 480px; }
   .page { margin: 0 0 0 auto; }
   .side { display: flex; position: fixed; inset: 0 480px 0 0; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
-    background: linear-gradient(180deg, rgba(40,18,32,.35), rgba(40,18,32,.7)), url("bg.webp") center / cover; }
+    background: linear-gradient(180deg, rgba(40,18,32,.35), rgba(40,18,32,.7)), url("bg-gunung.webp") center / cover; }
   .side img { width: 300px; }
   .side p { font-family: var(--script); font-size: 56px; color: var(--gold); }
 }
@@ -54,7 +54,7 @@ section { position: relative; }
 /* ---------- envelope screen ---------- */
 .gate { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
   padding: 6vh 0 max(18px, env(safe-area-inset-bottom)); overflow: hidden;
-  background: linear-gradient(180deg, rgba(104,62,88,.84), rgba(76,36,62,.9)), url("bg.webp") center / cover; transition: translate 1.8s cubic-bezier(.23,.56,.38,.78); }
+  background: linear-gradient(180deg, rgba(104,62,88,.84), rgba(76,36,62,.9)), url("bg-gunung.webp") center / cover; transition: translate 1.8s cubic-bezier(.23,.56,.38,.78); }
 .gate.leaving { translate: 0 -120%; pointer-events: none; }
 .gate-logo { width: min(68%, 290px, 36vh); }
 .stage { position: relative; width: min(100%, 440px, 66vh); aspect-ratio: 600 / 640; container-type: inline-size; }
@@ -76,7 +76,7 @@ section { position: relative; }
 @keyframes pulse { 50% { opacity: .55; } }
 /* ---------- cover ---------- */
 .cover { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; overflow: hidden; }
-.cover-bg { position: absolute; inset: 0; background: url("bg.webp") center / cover; }
+.cover-bg { position: absolute; inset: 0; background: url("bg-gunung.webp") center / cover; }
 .cover-bg::after { content: ""; position: absolute; inset: 0; background:
   radial-gradient(ellipse 78% 34% at 50% 50%, rgba(20,10,18,.62) 0%, rgba(20,10,18,.35) 55%, transparent 100%),
   linear-gradient(180deg, rgba(122,63,100,.3), rgba(122,63,100,.18) 45%, rgba(90,43,74,.34)); }
@@ -464,3 +464,96 @@ blockquote.card.tx-words { display: block; }
   transition: visibility 0s 3s, translate 2.2s cubic-bezier(.3,.7,.25,1) 3s; animation: roseSway 7s ease-in-out 5.2s infinite; }
 @keyframes roseSway { 0%, 100% { rotate: 0deg; } 30% { rotate: 4deg; } 70% { rotate: -4deg; } }
 @media (prefers-reduced-motion: reduce) { .ty-section .ty .rose { visibility: visible; translate: 0 0; transition: none; animation: none; } }
+
+/* mountain backdrop is already moody: show it as shot, keeping only the faint plum tint */
+.cover-bg { filter: none; }
+@keyframes reveal { from { filter: blur(26px); scale: 1.45; } to { filter: blur(0); scale: 1; } }
+
+/* semi plum mood on the cover: flowers and photo share the same muted light */
+.cover .corner.l { background-image: url("corner-left.webp"); aspect-ratio: 1007 / 675; }
+.cover .corner.r { background-image: url("corner-right.webp"); aspect-ratio: 818 / 695; }
+.cover-bg::after { display: block; background:
+  radial-gradient(ellipse 95% 48% at 50% 36%, rgba(255,222,184,.17), rgba(255,222,184,0) 70%),
+  linear-gradient(180deg, rgba(116,72,74,.25), rgba(122,82,68,.17) 48%, rgba(72,42,40,.30)); }
+.cover-bg { filter: brightness(1.08); }
+@keyframes reveal { from { filter: blur(26px) brightness(1.08); scale: 1.45; } to { filter: blur(0) brightness(1.08); scale: 1; } }
+
+/* bottom corner: the same sprig as the top, turned to grow up from the lower left */
+.cover .cosmos { left: 0; right: auto; top: auto; bottom: 0; width: 40%; transform-origin: 0 100%; animation: sway 9s ease-in-out infinite; }
+
+/* envelope closing: transform and opacity only, so it stays smooth on phones */
+.stage.closing .env-back { clip-path: inset(56% -10% -10% -10%); }
+.env-flap { z-index: 3; left: 8.5%; width: 83%; bottom: 44.9%; aspect-ratio: 600 / 247; pointer-events: none; transform-origin: 50% 100%; opacity: 0; will-change: transform; }
+.env-flap img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.env-flap .out { opacity: 0; will-change: opacity; }
+.stage.closing .env-flap { opacity: 1; animation: flapClose 1.15s cubic-bezier(.45,.05,.35,1) both; }
+.stage.closing .env-flap .out { animation: flapShade 1.15s cubic-bezier(.45,.05,.35,1) both; }
+@keyframes flapClose { from { transform: scaleY(1); } to { transform: scaleY(-1); } }
+@keyframes flapShade { 0%, 25% { opacity: 0; } 75%, 100% { opacity: 1; } }
+.gate { will-change: translate; }
+/* the heart stays still once clicked */
+.gate.opening .env-open .heart { animation: none; }
+
+/* entrance: a solid envelope rises first, then the card, photo and flowers slide out of its pocket */
+.env-back, .env-front { animation: envRise .9s cubic-bezier(.22,.8,.3,1) backwards; }
+.env-to { animation: envRise .9s cubic-bezier(.22,.8,.3,1) backwards, emerge 1.35s cubic-bezier(.25,.8,.3,1) .95s backwards; }
+.env-photo { animation: envRise .9s cubic-bezier(.22,.8,.3,1) backwards, emerge 1.35s cubic-bezier(.25,.8,.3,1) 1.2s backwards; }
+.env-flora { animation: envRise .9s cubic-bezier(.22,.8,.3,1) backwards, emerge 1.5s cubic-bezier(.25,.8,.3,1) 1.5s backwards; }
+.env-garland, .env-open { animation: inZoom 1s ease 2.1s backwards; }
+@keyframes envRise { from { transform: translateY(75vh); } }
+@keyframes emerge { from { translate: var(--ix, 0) var(--iy, 120px); scale: .36; } }
+.gate.opening .env-photo, .gate.opening .env-to, .gate.opening .env-flora { animation: none; }
+/* going back in stays solid too: they shrink away behind the pocket without fading */
+.gate.opening .env-photo, .gate.opening .env-to, .gate.opening .env-flora { opacity: 1; }
+
+/* entrance: the envelope rises closed (0-0.7s), the flap opens (0.75-1.4s), then everything comes out.
+   Each item stays hidden until its own turn, so nothing peeks out early. */
+.env-back { animation: envRise .7s cubic-bezier(.22,.8,.3,1) backwards, lidClip 1.4s linear backwards; }
+@keyframes lidClip { 0%, 100% { clip-path: inset(56% -10% -10% -10%); } }
+.env-flap { animation: lidRise .7s cubic-bezier(.22,.8,.3,1) backwards, lidOpen .65s cubic-bezier(.45,.05,.35,1) .75s backwards; }
+.env-flap .out { animation: lidLight .65s cubic-bezier(.45,.05,.35,1) .75s backwards; }
+@keyframes lidRise { from { translate: 0 75vh; } }
+@keyframes lidOpen { from { scale: 1 -1; opacity: 1; } to { scale: 1 1; opacity: 1; } }
+@keyframes lidLight { 0%, 25% { opacity: 1; } 75%, 100% { opacity: 0; } }
+.env-to { animation: envRise .7s cubic-bezier(.22,.8,.3,1) backwards, emerge 1.35s cubic-bezier(.25,.8,.3,1) 1.4s backwards, keepHidden 1.4s linear backwards; }
+.env-photo { animation: envRise .7s cubic-bezier(.22,.8,.3,1) backwards, emerge 1.35s cubic-bezier(.25,.8,.3,1) 1.65s backwards, keepHidden 1.65s linear backwards; }
+.env-flora { animation: envRise .7s cubic-bezier(.22,.8,.3,1) backwards, emerge 1.5s cubic-bezier(.25,.8,.3,1) 1.95s backwards, keepHidden 1.95s linear backwards; }
+@keyframes keepHidden { 0%, 100% { visibility: hidden; } }
+.env-garland, .env-open { animation: inZoom 1s ease 2.55s backwards; }
+
+/* closing envelope: arrives shut, flap opens at 1s (0.65s), then card, words and rose in their usual pace */
+.ty .ty-lid { position: absolute; z-index: 6; left: 0; width: 100%; bottom: 43.4%; aspect-ratio: 600 / 247; transform-origin: 50% 100%; pointer-events: none; opacity: 0; }
+.ty .ty-lid img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.ty .ty-lid .out { opacity: 0; }
+.ty.open .ty-lid { animation: lidOpen .65s cubic-bezier(.45,.05,.35,1) 1s backwards; }
+.ty.open .ty-lid .out { animation: lidLight .65s cubic-bezier(.45,.05,.35,1) 1s backwards; }
+.ty.open .back { animation: lidClip 1.65s linear backwards; }
+.ty.open .letter { transition: translate 1.8s cubic-bezier(.22,.8,.3,1) 1.7s, opacity .35s ease 1.95s; }
+.ty.open .letter-in > * { transition-delay: calc(2.8s + var(--i) * .25s); }
+.ty-section .ty.open .rose { transition: visibility 0s 3.9s, translate 2.2s cubic-bezier(.3,.7,.25,1) 3.9s; animation: roseSway 7s ease-in-out 6.1s infinite; }
+@media (prefers-reduced-motion: reduce) { .ty .ty-lid { display: none; } .ty.open .back { animation: none; } }
+
+/* S & A mark is written from left to right with a soft pen edge */
+.loader-logo, .gate-logo, .cover .logo, .letter-in img {
+  -webkit-mask-image: linear-gradient(100deg, #000 45%, transparent 55%); mask-image: linear-gradient(100deg, #000 45%, transparent 55%);
+  -webkit-mask-size: 230% 100%; mask-size: 230% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: 0 0; mask-position: 0 0; }
+@keyframes writeMark { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
+.loader-logo { animation: writeMark 1.7s cubic-bezier(.45,.05,.4,1) .45s backwards; }
+.gate-logo { animation: writeMark 2s cubic-bezier(.45,.05,.4,1) .5s backwards; }
+body.opened .cover .logo { animation: writeMark 2.4s cubic-bezier(.45,.05,.4,1) .7s backwards; }
+.ty.open .letter-in img { animation: writeMark 1.8s cubic-bezier(.45,.05,.4,1) 3.05s backwards; }
+@media (prefers-reduced-motion: reduce) { .loader-logo, .gate-logo, .cover .logo, .letter-in img { -webkit-mask-image: none; mask-image: none; } }
+
+/* a little green back into the cover, and slightly smaller flowers top and bottom */
+.cover-bg::after { background:
+  radial-gradient(ellipse 95% 48% at 50% 36%, rgba(255,226,188,.13), rgba(255,226,188,0) 70%),
+  linear-gradient(180deg, rgba(48,108,70,.20), rgba(44,104,62,.22) 52%, rgba(24,66,40,.30)),
+  linear-gradient(180deg, rgba(116,72,74,.12), rgba(122,82,68,.07) 48%, rgba(72,42,40,.16)); }
+.cover .corner.l { width: 39%; }
+.cover .corner.r { width: 31%; }
+.cover .cosmos { width: 27%; }
+
+/* doa restu page: one-tap prayers */
+.quick { display: flex; flex-wrap: wrap; gap: 8px; }
+.quick button { min-height: 38px; padding: 6px 14px; border-radius: 30px; border: 1px solid rgba(231,211,166,.6); background: rgba(255,255,255,.08); color: var(--cream); font: 13px var(--sans); }
+.quick button:active { background: linear-gradient(135deg, #f3dfb6, #c9a66b); color: var(--plum-d); }

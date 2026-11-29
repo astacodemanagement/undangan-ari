@@ -134,6 +134,17 @@
       if (t < 1 && canvas.isConnected) requestAnimationFrame(frame);
     })(started);
   }
+  /* once everything is inside, the flap folds down; built up front so no frame waits for an image */
+  const flap = node('div', 'env-flap');
+  ['env-flap', 'env-flap-out'].forEach(name => {
+    const img = node('img', name === 'env-flap' ? 'in' : 'out');
+    img.src = 'assets/v2/' + name + '.webp';
+    img.alt = '';
+    if (img.decode) img.decode().catch(() => {});
+    flap.appendChild(img);
+  });
+  if (!reducedMotion) $('.stage').appendChild(flap);
+  function closeFlap() { $('.stage').classList.add('closing'); }
   function finishOpen() { gate.remove(); reveal(); }
   function reveal() {
     document.body.classList.remove('locked');
@@ -154,11 +165,27 @@
     });
     void gate.offsetWidth;
     gate.classList.add('opening');
+    prepareText();
     pullGarland(1500);
-    setTimeout(() => { reveal(); gate.classList.add('leaving'); }, 1600);
-    setTimeout(finishOpen, 3450);
+    if (!reducedMotion) setTimeout(closeFlap, 850);
+    // the screen starts lifting while the flap is still half way down
+    setTimeout(() => { reveal(); gate.classList.add('leaving'); }, reducedMotion ? 900 : 1400);
+    setTimeout(finishOpen, reducedMotion ? 1900 : 3250);
   }
   $$('[data-open]').forEach(b => b.addEventListener('click', open));
+
+  /* where each item waits inside the pocket before it comes out; offsets ignore running animations */
+  function tuckInside() {
+    const stage = $('.stage');
+    if (!stage) return;
+    $$('.env-photo, .env-to, .env-flora').forEach(el => {
+      el.style.setProperty('--ix', (stage.offsetWidth * 0.5 - el.offsetLeft - el.offsetWidth / 2) + 'px');
+      el.style.setProperty('--iy', (stage.offsetHeight * 0.815 - el.offsetTop - el.offsetHeight / 2) + 'px');
+    });
+  }
+  tuckInside();
+  addEventListener('load', tuckInside, { once: true });
+  addEventListener('resize', tuckInside);
 
   /* loading screen: stays long enough to be seen, and never waits forever */
   const loader = $('.loader');
@@ -182,6 +209,7 @@
 
   /* text motion: each kind of text arrives its own way, and replays when it comes back into view */
   function textMotion() {
+    const waiting = [];
     const seen = new IntersectionObserver(entries => entries.forEach(e => e.target.classList.toggle('tx-in', e.isIntersecting)), { threshold: 0.2 });
     // one span per word keeps the script letters joined while they appear in order
     function split(el) {
@@ -212,7 +240,7 @@
           ink.append(...el.childNodes);
           el.appendChild(ink);
         }
-        seen.observe(el);
+        waiting.push(el);
       });
     }
     const side = n => (n % 2 ? 'right' : 'left');
@@ -225,7 +253,10 @@
     use('.person.groom h2 + p', 'left');
     use('.parents p', side);
     use('.lead, .closing > p:not(.eyebrow), #cd-note, .timeline .card > p:not(.eyebrow), .card.arch > p:not(.arab):not(.eyebrow), .place > p:not(.eyebrow)', side);
+    return () => waiting.forEach(el => seen.observe(el));
   }
+  let preparedText = null;
+  function prepareText() { return preparedText || (preparedText = textMotion()); }
 
   /* closing: a plum curtain parts, then the envelope and its thank-you card appear */
   function thankYouCurtain() {
@@ -244,6 +275,15 @@
       curtain.appendChild(petal);
     }
     stage.appendChild(curtain);
+    // the closing envelope arrives shut, like the opening one
+    const lid = node('div', 'ty-lid');
+    [['env-flap', 'in'], ['env-flap-out', 'out']].forEach(([file, side]) => {
+      const img = node('img', side);
+      img.src = 'assets/v2/' + file + '.webp';
+      img.alt = '';
+      lid.appendChild(img);
+    });
+    ty.appendChild(lid);
     let timers = [];
     new IntersectionObserver(([e]) => {
       if (e.intersectionRatio >= 0.45 && !timers.length) {
@@ -264,7 +304,7 @@
     if (revealing) return;
     revealing = true;
     const seen = new IntersectionObserver(entries => entries.forEach(e => e.target.classList.toggle('in', e.isIntersecting)), { threshold: 0.08 });
-    textMotion(); // before observing, as it takes some elements over from .reveal
+    prepareText()(); // before observing, as it takes some elements over from .reveal
     $$('.reveal').forEach(el => seen.observe(el));
     thankYouCurtain();
   }
@@ -289,7 +329,7 @@
         p.x += p.vx + Math.sin(p.angle) * 0.3; p.y += p.vy; p.angle += p.spin;
         if (p.x > w + 10) p.x = -10;
         if (p.y > h + 10) { p.y = h * 0.45; p.x = Math.random() * w; }
-        ctx.fillStyle = 'rgba(243,223,182,' + p.alpha + ')';
+        ctx.fillStyle = 'rgba(224,200,180,' + p.alpha + ')';
         ctx.beginPath(); ctx.ellipse(p.x, p.y, p.size * 1.4, p.size * 0.8, p.angle, 0, Math.PI * 2); ctx.fill();
       });
       frameId = onScreen ? requestAnimationFrame(draw) : 0;
@@ -314,7 +354,7 @@
   const timeline = $('.timeline'), progress = $('.progress');
   let ticking = false;
   addEventListener('scroll', () => {
-    if (ticking) return;
+    if (ticking || !timeline) return;
     ticking = true;
     requestAnimationFrame(() => {
       ticking = false;
@@ -347,7 +387,9 @@
   let db = null, attend = 'hadir', filter = 'all', search = '', page = 1, sending = false;
   let wishes = (store('shofa_ari_wishes') || []).filter(w => w && w.status !== 'Love');
   let love = Number(store('shofa_ari_love')) || 88;
-  const note = $('#form-note'), output = $('.stepper output');
+  const note = $('#form-note'), output = $('.stepper output') || {};
+  const doaMode = document.body.dataset.mode === 'doa'; // doa restu page: no attendance
+  $$('[data-doa]').forEach(b => b.addEventListener('click', () => { $('#message').value = b.dataset.doa; note.textContent = ''; }));
   const saveWishes = () => { store('shofa_ari_wishes', wishes.slice(0, 50)); render(); };
   const showLove = () => { $('.love span').textContent = love; store('shofa_ari_love', love); };
 
@@ -402,8 +444,9 @@
     event.preventDefault();
     if (sending) return;
     const name = $('#name').value.trim(), msg = $('#message').value.trim();
-    if (!name || !msg) return say('Mohon isi nama dan ucapan terlebih dahulu.', true);
-    const record = { name: name, msg: msg, status: attend === 'hadir' ? 'Hadir · ' + guestCount + ' tamu' : 'Tidak hadir', count: attend === 'hadir' ? guestCount : 0 };
+    if (!name || !msg) return say('Mohon isi nama dan ' + (doaMode ? 'doa' : 'ucapan') + ' terlebih dahulu.', true);
+    const record = doaMode ? { name: name, msg: msg, status: 'Doa Restu', count: 0 }
+      : { name: name, msg: msg, status: attend === 'hadir' ? 'Hadir · ' + guestCount + ' tamu' : 'Tidak hadir', count: attend === 'hadir' ? guestCount : 0 };
     sending = true; say('Mengirim...');
     let error = db ? null : new Error('Supabase tidak tersambung');
     if (db) {
@@ -414,7 +457,7 @@
     // the realtime subscription may already have delivered it
     if (!wishes.some(w => w.name === name && w.msg === msg)) wishes.unshift(Object.assign({ id: 'temp_' + Date.now() }, record));
     $('#name').value = ''; $('#message').value = ''; page = 1; saveWishes();
-    say('Terima kasih, ucapanmu sudah terkirim.');
+    say(doaMode ? 'Jazakumullahu khairan, doa restu Anda sudah terkirim.' : 'Terima kasih, ucapanmu sudah terkirim.');
   });
 
   // counted by the database, so a tap is never added twice
@@ -468,7 +511,7 @@
   let current = { name: '', msg: '' };
   async function openCard(name, msg) {
     current = { name: name, msg: msg };
-    try { await document.fonts.load('48px "Pinyon Script"'); await document.fonts.load('48px "Great Vibes"', '&'); } catch (e) {}
+    try { await document.fonts.load('48px "Alex Brush"'); } catch (e) {}
     drawCard();
     dialog.showModal();
   }
@@ -482,7 +525,7 @@
     const text = (value, y, font, color) => { ctx.font = font; ctx.fillStyle = color; ctx.fillText(value, w / 2, y); };
     ctx.textAlign = 'center';
     text('WEDDING WISHES', 80, 'bold 15px "DM Sans", sans-serif', '#8c5673');
-    text('Shofa & Ari', 142, '52px "Great Vibes", "Pinyon Script", cursive', '#5a3547');
+    text('Shofa & Ari', 142, '56px "Alex Brush", cursive', '#5a3547');
     text('SABTU, 26 DESEMBER 2026', 178, '500 13px "DM Sans", sans-serif', '#9c6f84');
     text(current.name, 270, 'bold 19px "DM Sans", sans-serif', '#5a3547');
     text('mendoakan:', 298, '13px "DM Sans", sans-serif', '#9c6f84');
