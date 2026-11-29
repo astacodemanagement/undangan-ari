@@ -592,9 +592,9 @@ body.opened .cover-bg::before { animation: cineFocus 5s cubic-bezier(.45,.05,.35
 body.opened .cover::before { animation: cineIris 6s cubic-bezier(.33,.1,.25,1) both; }
 @keyframes cineIris { 0% { opacity: 1; scale: 1; } 25% { opacity: .95; } 100% { opacity: 0; scale: 1.7; } }
 /* soft morning light that blooms behind the names and drifts away */
-.cover::after { background: radial-gradient(ellipse 62% 30% at 50% 42%, rgba(255,232,196,.5), rgba(255,226,186,.16) 45%, transparent 72%); }
+.cover::after { background: radial-gradient(ellipse 44% 21% at 50% 42%, rgba(255,232,196,.44), rgba(255,226,186,.13) 45%, transparent 72%); }
 body.opened .cover::after { animation: cineLight 7.5s ease-in-out .6s both; }
-@keyframes cineLight { 0% { opacity: 0; scale: .5; translate: 0 6%; } 45% { opacity: .85; } 100% { opacity: 0; scale: 1.35; translate: 0 -5%; } }
+@keyframes cineLight { 0% { opacity: 0; scale: .5; translate: 0 6%; } 45% { opacity: .85; } 100% { opacity: 0; scale: 1.15; translate: 0 -4%; } }
 /* the words arrive once the picture is coming into focus */
 body.opened .cover .logo { animation: writeMark 2.8s cubic-bezier(.45,.05,.4,1) 2s backwards; }
 .js .cover h1.tx-write .tx-word { transition-delay: calc(3.1s + var(--w) * .6s); }
@@ -604,3 +604,28 @@ body.opened .cover .logo { animation: writeMark 2.8s cubic-bezier(.45,.05,.4,1) 
 body.opened .cover .corner.l { animation-delay: 2.6s, 5.2s; animation-duration: 2.6s, 8.2s; }
 body.opened .cover .corner.r { animation-delay: 2.9s, 5.5s; animation-duration: 2.6s, 9s; }
 @media (prefers-reduced-motion: reduce) { .cover::before, .cover::after { display: none; } }
+
+/* ---------- cinematic grade for the still cover ---------- */
+.cover-bg::after { display: block; background:
+  /* soft dark pool behind the names */
+  radial-gradient(ellipse 82% 24% at 50% 52%, rgba(8,12,10,.58), rgba(8,12,10,.3) 55%, transparent 100%),
+  /* darker edges, top and bottom */
+  linear-gradient(180deg, rgba(10,12,16,.46) 0%, rgba(10,12,16,.06) 20%, transparent 62%, rgba(7,9,8,.34) 82%, rgba(5,6,6,.66) 100%),
+  radial-gradient(ellipse 115% 85% at 50% 48%, transparent 55%, rgba(5,8,8,.5) 100%),
+  /* only a whisper of green */
+  linear-gradient(180deg, rgba(40,92,70,.08), rgba(40,92,66,.07)); }
+.cover .corner.l { width: 50%; }
+.cover .corner.r { width: 41%; }
+.cover .cosmos { display: none; }
+
+/* no warm bloom in the middle of the cover */
+.cover::after { display: none; }
+
+/* ---------- centred envelope: the whole arrangement sits in the middle of the screen ---------- */
+.gate .stage { top: -4.7vh; }
+.env-flora { left: 15.9%; }
+@media (max-height: 760px) {
+  .gate { padding-top: 3vh; }
+  .gate-logo { width: min(56%, 230px, 27vh); }
+  .gate .stage { width: min(100%, 440px, 57vh); top: -1vh; }
+}
