@@ -580,3 +580,27 @@ body.opened .cover-bg::before { animation: unblur 2.4s ease .35s both; }
 .drape { filter: drop-shadow(1.5px 0 0 rgba(188,155,104,.8)); }
 .sway, .spray, .side-spray, .ring, .amp img, .verse .jasmine, .cover .corner, .cover .cosmos { will-change: rotate, translate, scale; }
 .page > section.away *, .page > section.away *::before, .page > section.away *::after { animation-play-state: paused !important; }
+
+/* ---------- cinematic opening of the cover (transform and opacity only) ---------- */
+body.opened .cover-bg { animation: cineZoom 7s cubic-bezier(.16,.62,.2,1) both; }
+@keyframes cineZoom { from { scale: 1.62; translate: 0 -2.5%; } to { scale: 1; translate: 0 0; } }
+body.opened .cover-bg::before { animation: cineFocus 5s cubic-bezier(.45,.05,.35,1) both; }
+@keyframes cineFocus { 0%, 22% { opacity: 1; } 100% { opacity: 0; } }
+/* dark edges that open up, like an iris */
+.cover::before, .cover::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1; opacity: 0; }
+.cover::before { background: radial-gradient(ellipse 78% 56% at 50% 46%, transparent 0, rgba(8,10,8,.55) 62%, rgba(5,6,5,.94) 100%); }
+body.opened .cover::before { animation: cineIris 6s cubic-bezier(.33,.1,.25,1) both; }
+@keyframes cineIris { 0% { opacity: 1; scale: 1; } 25% { opacity: .95; } 100% { opacity: 0; scale: 1.7; } }
+/* soft morning light that blooms behind the names and drifts away */
+.cover::after { background: radial-gradient(ellipse 62% 30% at 50% 42%, rgba(255,232,196,.5), rgba(255,226,186,.16) 45%, transparent 72%); }
+body.opened .cover::after { animation: cineLight 7.5s ease-in-out .6s both; }
+@keyframes cineLight { 0% { opacity: 0; scale: .5; translate: 0 6%; } 45% { opacity: .85; } 100% { opacity: 0; scale: 1.35; translate: 0 -5%; } }
+/* the words arrive once the picture is coming into focus */
+body.opened .cover .logo { animation: writeMark 2.8s cubic-bezier(.45,.05,.4,1) 2s backwards; }
+.js .cover h1.tx-write .tx-word { transition-delay: calc(3.1s + var(--w) * .6s); }
+.js .cover > p.tx.tx-track { transition-delay: 2.7s; transition-duration: 1.8s; }
+.js .cover > p.tx.tx-track ~ p.tx.tx-track { transition-delay: 4.5s; }
+.js .cover .tx:not(.tx-in), .js .cover .tx:not(.tx-in) .tx-word { transition: none; }
+body.opened .cover .corner.l { animation-delay: 2.6s, 5.2s; animation-duration: 2.6s, 8.2s; }
+body.opened .cover .corner.r { animation-delay: 2.9s, 5.5s; animation-duration: 2.6s, 9s; }
+@media (prefers-reduced-motion: reduce) { .cover::before, .cover::after { display: none; } }
