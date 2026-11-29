@@ -79,6 +79,8 @@
     canvas.className = 'env-garland';
     canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
     const ctx = canvas.getContext('2d');
+    const k0 = img.naturalWidth / 1486; // trace coordinates are for a 1486px wide drawing
+    ctx.setTransform(k0, 0, 0, k0, 0, 0);
     // smooth the traced points into closely spaced samples with their distance from the heart
     const p = GARLAND.path, line = [];
     for (let i = 0; i < p.length - 1; i++) {
@@ -102,7 +104,7 @@
       return { x: x, y: y, r: r, s: near.s, home: point(near.s) };
     }).sort((a, b) => b.s - a.s);
     function draw(pulled) {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.clearRect(0, 0, canvas.width / k0, canvas.height / k0);
       if (pulled < length) {
         ctx.beginPath();
         ctx.moveTo(line[0].x, line[0].y);
@@ -120,7 +122,7 @@
         const k = pulled && b.s < 140 ? 1 : near;
         ctx.scale(pulled ? k : 1, pulled ? k : 1);
         ctx.beginPath(); ctx.arc(0, 0, b.r, 0, Math.PI * 2); ctx.clip();
-        ctx.drawImage(img, b.x - b.r, b.y - b.r, b.r * 2, b.r * 2, -b.r, -b.r, b.r * 2, b.r * 2);
+        ctx.drawImage(img, (b.x - b.r) * k0, (b.y - b.r) * k0, b.r * 2 * k0, b.r * 2 * k0, -b.r, -b.r, b.r * 2, b.r * 2);
         ctx.restore();
       });
     }
@@ -173,6 +175,7 @@
     setTimeout(finishOpen, reducedMotion ? 1900 : 3250);
   }
   $$('[data-open]').forEach(b => b.addEventListener('click', open));
+  if (gate) gate.addEventListener('click', open); // a tap anywhere on the envelope screen opens it
 
   /* where each item waits inside the pocket before it comes out; offsets ignore running animations */
   function tuckInside() {
@@ -308,6 +311,10 @@
     $$('.reveal').forEach(el => seen.observe(el));
     thankYouCurtain();
   }
+
+  /* rest off-screen sections: their looping animations pause until they come near */
+  const rest = new IntersectionObserver(entries => entries.forEach(e => e.target.classList.toggle('away', !e.isIntersecting)), { rootMargin: '200px 0px' });
+  $$('.page > section').forEach(s => rest.observe(s));
 
   /* floating petals on the cover */
   (function petals() {

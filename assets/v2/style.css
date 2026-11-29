@@ -557,3 +557,26 @@ body.opened .cover .logo { animation: writeMark 2.4s cubic-bezier(.45,.05,.4,1) 
 .quick { display: flex; flex-wrap: wrap; gap: 8px; }
 .quick button { min-height: 38px; padding: 6px 14px; border-radius: 30px; border: 1px solid rgba(231,211,166,.6); background: rgba(255,255,255,.08); color: var(--cream); font: 13px var(--sans); }
 .quick button:active { background: linear-gradient(135deg, #f3dfb6, #c9a66b); color: var(--plum-d); }
+
+/* the whole envelope screen is the open button */
+.gate { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+/* ---------- smooth on phones: move and fade only, no animated blur or reflow ---------- */
+.cover-bg { background-image: url("bg-cover.webp"); filter: none; }
+.cover-bg::before { content: ""; position: absolute; inset: 0; background: url("bg-cover-blur.webp") center / cover; opacity: 0; }
+body.opened .cover-bg::before { animation: unblur 2.4s ease .35s both; }
+@keyframes unblur { from { opacity: 1; } to { opacity: 0; } }
+@keyframes reveal { from { scale: 1.45; } to { scale: 1; } }
+.js .tx-words .tx-word { filter: none; transition: opacity .7s ease calc(var(--w) * .045s), translate .7s ease calc(var(--w) * .045s); }
+.js .tx-words:not(.tx-in) .tx-word { filter: none; }
+.js .tx.tx-track { filter: none; transition: scale 1.4s cubic-bezier(.22,.8,.28,1), opacity 1.2s ease; }
+.js .tx.tx-track:not(.tx-in) { letter-spacing: inherit; filter: none; scale: 1.18 1; }
+.js .tx.tx-track.eyebrow:not(.tx-in) { letter-spacing: .24em; }
+.js .tx.tx-track.couple-intro:not(.tx-in) { letter-spacing: .16em; }
+.js .reveal > :not(.spray, .dot), .js .reveal.in > :not(.spray, .dot) { filter: none; transition: opacity .8s ease .25s; }
+.ty .letter-in > *, .ty.open .letter-in > * { filter: none; }
+.ty.open .letter-in img { filter: brightness(.72) saturate(1.5); }
+.parted .drape.l, .parted .drape.r { animation: none; }
+.drape { filter: drop-shadow(1.5px 0 0 rgba(188,155,104,.8)); }
+.sway, .spray, .side-spray, .ring, .amp img, .verse .jasmine, .cover .corner, .cover .cosmos { will-change: rotate, translate, scale; }
+.page > section.away *, .page > section.away *::before, .page > section.away *::after { animation-play-state: paused !important; }
