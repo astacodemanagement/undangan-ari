@@ -34,3 +34,17 @@ test('Wedding Gift is absent', () => {
   assert.doesNotMatch(html, /7219136131/);
   assert.doesNotMatch(html, /Wedding Gift/i);
 });
+
+test('database configuration never references the legacy project', () => {
+  const files = ['index.html', 'admin.html', 'supabase-config.js', 'schema.sql'];
+  const joined = files
+    .map(file => fs.existsSync(path.join(site, file))
+      ? fs.readFileSync(path.join(site, file), 'utf8')
+      : '')
+    .join('\n');
+  assert.doesNotMatch(joined, /jsgctqjcsjlrqnulugkk/i);
+  assert.doesNotMatch(joined, /Public can delete wishes/i);
+  assert.doesNotMatch(joined, /\.from\("wishes"\)\s*\.delete\(\)/);
+  assert.equal(fs.existsSync(path.join(site, 'supabase-config.js')), true);
+  assert.equal(fs.existsSync(path.join(site, 'schema.sql')), true);
+});
