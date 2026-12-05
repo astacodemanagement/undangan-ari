@@ -2,3 +2,4 @@
 *.bak
 *_original.mp3
 screenshot-*.png
+.worktrees/
