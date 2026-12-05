@@ -27,3 +27,10 @@ test('invitation contains Maya and Ilham content only', () => {
   assert.doesNotMatch(html, /Shofa\s*(?:&amp;|&)\s*Ari/i);
   assert.doesNotMatch(html, /Gedung Renald/i);
 });
+
+test('Wedding Gift is absent', () => {
+  const html = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
+  assert.doesNotMatch(html, /id="gift"/i);
+  assert.doesNotMatch(html, /7219136131/);
+  assert.doesNotMatch(html, /Wedding Gift/i);
+});
