@@ -68,3 +68,31 @@ test('all local invitation references exist inside the isolated site', () => {
     assert.equal(fs.existsSync(resolved), true, `missing local reference: ${ref}`);
   }
 });
+
+test('RSVP and love never report success without a Supabase write', () => {
+  const html = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
+  const submit = html.slice(
+    html.indexOf('async submitWish()'),
+    html.indexOf('renderVals()', html.indexOf('async submitWish()'))
+  );
+  const love = html.slice(
+    html.indexOf('tapLove:'),
+    html.indexOf('wishSearchVal:', html.indexOf('tapLove:'))
+  );
+
+  assert.ok(submit.indexOf('if (!this.supabase)') >= 0, 'RSVP needs an offline guard');
+  assert.ok(
+    submit.indexOf('if (!this.supabase)') < submit.indexOf('const newRecord'),
+    'RSVP must stop before creating an optimistic record'
+  );
+  assert.ok(
+    submit.indexOf('await this.supabase.from("wishes").insert') < submit.indexOf('sent: true'),
+    'RSVP success must follow the database insert'
+  );
+
+  assert.ok(love.indexOf('if (!this.supabase)') >= 0, 'love needs an offline guard');
+  assert.ok(
+    love.indexOf('await this.supabase.from("wishes").insert') < love.indexOf('const nextLove'),
+    'love count must increment only after the database insert'
+  );
+});

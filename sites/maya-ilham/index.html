@@ -1608,6 +1608,9 @@ input:focus,textarea:focus{border-color:#8c5673 !important;box-shadow:0 0 0 4px 
 <sc-if value="{{hasError}}" hint-placeholder-val="{{false}}">
 <div style="margin-top: 10px; text-align: center; font-size: 13px; color: #b9746b">Mohon isi nama dan ucapan terlebih dahulu.</div>
 </sc-if>
+<sc-if value="{{hasDbError}}" hint-placeholder-val="{{false}}">
+<div role="alert" style="margin-top: 10px; padding: 10px 12px; border-radius: 14px; text-align: center; font-size: 13px; color: #8b3a3a; background: #fff0f0; border: 1px solid #f0caca">{{dbError}}</div>
+</sc-if>
 <sc-if value="{{justSent}}" hint-placeholder-val="{{false}}">
 <div style="margin-top: 10px; text-align: center; font-size: 13px; font-weight: 700; color: #5a3547">Terima kasih, ucapanmu sudah terkirim.</div>
 </sc-if>
@@ -1863,6 +1866,7 @@ class Component extends DCLogic {
       count: gc,
       error: false,
       sent: false,
+      dbError: "",
       submitting: false,
       playing: false,
       wishes: initialWishes,
@@ -2246,7 +2250,16 @@ class Component extends DCLogic {
     const n = (st.name || "").trim();
     const m = (st.msg || "").trim();
     if (!n || !m) {
-      this.setState({ error: true, sent: false });
+      this.setState({ error: true, sent: false, dbError: "" });
+      return;
+    }
+    if (!this.supabase) {
+      this.setState({
+        error: false,
+        sent: false,
+        submitting: false,
+        dbError: "RSVP dan ucapan belum aktif. Silakan coba kembali setelah database tersedia."
+      });
       return;
     }
     const status = st.attend === "hadir" ? ("Hadir · " + st.count + " tamu") : "Tidak hadir";
@@ -2260,6 +2273,25 @@ class Component extends DCLogic {
       created_at: new Date().toISOString()
     };
 
+    this.setState({ error: false, sent: false, dbError: "", submitting: true });
+    try {
+      const { error } = await this.supabase.from("wishes").insert([{
+        name: newRecord.name,
+        msg: newRecord.msg,
+        status: newRecord.status,
+        count: newRecord.count
+      }]);
+      if (error) throw error;
+    } catch (err) {
+      console.error("Supabase insert exception:", err);
+      this.setState({
+        sent: false,
+        submitting: false,
+        dbError: "Ucapan belum berhasil dikirim. Periksa koneksi lalu coba kembali."
+      });
+      return;
+    }
+
     const updated = [newRecord].concat(st.wishes);
     this.setState({
       wishes: updated,
@@ -2267,26 +2299,12 @@ class Component extends DCLogic {
       msg: "",
       error: false,
       sent: true,
-      submitting: true
+      dbError: "",
+      submitting: false
     });
     try {
       localStorage.setItem("maya_ilham_wishes", JSON.stringify(updated.slice(0, 50)));
     } catch (e) {}
-
-    if (this.supabase) {
-      try {
-        const { error } = await this.supabase.from("wishes").insert([{
-          name: newRecord.name,
-          msg: newRecord.msg,
-          status: newRecord.status,
-          count: newRecord.count
-        }]);
-        if (error) console.error("Gagal simpan ke Supabase:", error);
-      } catch (err) {
-        console.error("Supabase insert exception:", err);
-      }
-    }
-    setTimeout(() => this.setState({ submitting: false }), 600);
   }
 
   renderVals() {
@@ -2380,8 +2398,8 @@ class Component extends DCLogic {
       ev: events[st.tab],
       stories: stories,
       fName: st.name, fMsg: st.msg,
-      onName: (e) => this.setState({ name: e.target.value, error: false, sent: false }),
-      onMsg: (e) => this.setState({ msg: e.target.value, error: false, sent: false }),
+      onName: (e) => this.setState({ name: e.target.value, error: false, sent: false, dbError: "" }),
+      onMsg: (e) => this.setState({ msg: e.target.value, error: false, sent: false, dbError: "" }),
       hadirStyle: st.attend === "hadir" ? chipOn : chipOff,
       tidakStyle: st.attend === "tidak" ? chipOn : chipOff,
       pickHadir: () => this.setState({ attend: "hadir" }),
@@ -2392,28 +2410,37 @@ class Component extends DCLogic {
       plus: () => this.setState({ count: Math.min(10, st.count + 1) }),
       hasError: st.error,
       justSent: st.sent,
+      hasDbError: !!st.dbError,
+      dbError: st.dbError,
       submit: () => this.submitWish(),
       wishes: wishes,
       loveCount: st.loveCount || 88,
-      tapLove: () => {
-        const nextLove = (st.loveCount || 88) + 1;
-        this.setState({ loveCount: nextLove });
-        try { localStorage.setItem("maya_ilham_love", String(nextLove)); } catch(e) {}
-        
-        if (this.supabase) {
-          try {
-            this.supabase.from("wishes").insert([{
-              name: this.guest.to || "Tamu Undangan",
-              msg: "❤️ Kirim Doa Cinta",
-              status: "Love",
-              count: 1
-            }]).then(({ error }) => {
-              if (error) console.error("Gagal simpan love ke Supabase:", error);
-            });
-          } catch (e) {
-            console.error("Love insert exception:", e);
-          }
+      tapLove: async () => {
+        if (!this.supabase) {
+          const message = "Fitur love belum aktif. Silakan coba kembali setelah database tersedia.";
+          this.setState({ dbError: message });
+          try { window.alert(message); } catch (e) {}
+          return;
         }
+        try {
+          const { error } = await this.supabase.from("wishes").insert([{
+            name: this.guest.to || "Tamu Undangan",
+            msg: "❤️ Kirim Doa Cinta",
+            status: "Love",
+            count: 1
+          }]);
+          if (error) throw error;
+        } catch (e) {
+          console.error("Love insert exception:", e);
+          const message = "Love belum berhasil dikirim. Periksa koneksi lalu coba kembali.";
+          this.setState({ dbError: message });
+          try { window.alert(message); } catch (alertError) {}
+          return;
+        }
+
+        const nextLove = (st.loveCount || 88) + 1;
+        this.setState({ loveCount: nextLove, dbError: "" });
+        try { localStorage.setItem("maya_ilham_love", String(nextLove)); } catch(e) {}
 
         const container = document.getElementById("love-reaction-box");
         if (container) {
