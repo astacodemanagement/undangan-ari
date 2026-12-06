@@ -48,3 +48,23 @@ test('database configuration never references the legacy project', () => {
   assert.equal(fs.existsSync(path.join(site, 'supabase-config.js')), true);
   assert.equal(fs.existsSync(path.join(site, 'schema.sql')), true);
 });
+
+test('all local invitation references exist inside the isolated site', () => {
+  const html = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
+  const refs = new Set();
+
+  for (const match of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
+    const value = match[1];
+    if (/^(?:https?:|data:|mailto:|tel:|#|\{\{)/i.test(value)) continue;
+    refs.add(value.split(/[?#]/)[0]);
+  }
+  for (const match of html.matchAll(/assets\/[A-Za-z0-9_./-]+/g)) {
+    refs.add(match[0]);
+  }
+
+  for (const ref of refs) {
+    const resolved = path.resolve(site, ref);
+    assert.equal(resolved.startsWith(`${site}${path.sep}`), true, `outside site: ${ref}`);
+    assert.equal(fs.existsSync(resolved), true, `missing local reference: ${ref}`);
+  }
+});
