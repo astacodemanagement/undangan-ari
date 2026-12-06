@@ -33,10 +33,11 @@ test('invitation contains Maya and Ilham content only', () => {
   assert.doesNotMatch(html, /Gedung Renald/i);
 });
 
-test('unprovided couple content is removed', () => {
+test('approved shared photo assets are used for bride, groom, and couple', () => {
   const html = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
-  assert.doesNotMatch(html, /assets\/(?:shofa-half-body|ari-half-body|couple-121212)\.webp/i);
-  assert.doesNotMatch(html, /Foto sementara/i);
+  assert.match(html, /assets\/shofa-half-body\.webp/i);
+  assert.match(html, /assets\/ari-half-body\.webp/i);
+  assert.match(html, /assets\/couple-121212\.webp/i);
   assert.match(html, /\.unprovided-section,[\s\S]*#love-reaction-box\s*\{\s*display:\s*none/i);
   assert.match(html, /class="unprovided-section" aria-hidden="true"/i);
 });
