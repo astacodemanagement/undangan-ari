@@ -2018,6 +2018,7 @@ class Component extends DCLogic {
       if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       this.stopAutoScroll();
       let previous = 0;
+      let pendingPixels = 0;
       const step = (now) => {
         if (!this.state.opened) return;
         if (!previous) previous = now;
@@ -2029,7 +2030,12 @@ class Component extends DCLogic {
           this.stopAutoScroll();
           return;
         }
-        window.scrollBy(0, delta * 0.022);
+        pendingPixels += delta * 0.035;
+        const wholePixels = Math.floor(pendingPixels);
+        if (wholePixels > 0) {
+          window.scrollBy(0, wholePixels);
+          pendingPixels -= wholePixels;
+        }
         this._autoScrollFrame = window.requestAnimationFrame(step);
       };
       this._autoScrollStopHandler = () => this.stopAutoScroll();

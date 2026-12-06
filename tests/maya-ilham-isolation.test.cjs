@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
 const site = path.join(root, 'sites', 'maya-ilham');
@@ -59,6 +60,44 @@ test('invitation auto-scrolls after opening and stops on manual interaction', ()
   assert.match(html, /stopAutoScroll\(\)/);
   assert.match(html, /(?:wheel|touchstart|pointerdown)/);
   assert.match(html, /prefers-reduced-motion/);
+});
+
+test('auto-scroll advances on browsers that round each scrollBy call to whole pixels', () => {
+  const html = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
+  const code = html.match(/<script type="text\/x-dc"[^>]*>([\s\S]*?)<\/script>/)[1];
+  const frames = [];
+  const listeners = new Map();
+  const window = {
+    location: { search: '' },
+    scrollY: 0,
+    innerHeight: 800,
+    matchMedia: () => ({ matches: false }),
+    addEventListener: (name, fn) => listeners.set(name, fn),
+    removeEventListener: name => listeners.delete(name),
+    requestAnimationFrame: fn => { frames.push(fn); return frames.length; },
+    cancelAnimationFrame() {},
+    scrollBy: (_x, y) => { window.scrollY += Math.trunc(y); }
+  };
+  const context = vm.createContext({
+    DCLogic: class {}, window,
+    document: { documentElement: { scrollHeight: 5000 } },
+    URLSearchParams,
+    localStorage: { getItem: () => null },
+    setTimeout, clearTimeout
+  });
+  vm.runInContext(code + '\nwindow.TestComponent = Component;', context);
+  const component = new context.window.TestComponent({});
+  component.state.opened = true;
+  component.startAutoScroll();
+  let now = 0;
+  for (let i = 0; i < 12; i++) {
+    const frame = frames.shift();
+    assert.ok(frame, 'auto-scroll should request the next animation frame');
+    frame(now += 16);
+  }
+  assert.ok(window.scrollY > 0, 'page should visibly move down');
+  listeners.get('touchstart')();
+  assert.equal(component._autoScrollFrame, null, 'manual interaction should stop auto-scroll');
 });
 
 test('Wedding Gift is absent', () => {
