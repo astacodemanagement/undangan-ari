@@ -54,12 +54,30 @@ test('provided journey contains only the supplied wedding milestone', () => {
   assert.equal((html.match(/step:\s*"\d+"/g) || []).length, 1);
 });
 
+test('closing invitation uses the inviting families from the supplied card', () => {
+  const html = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
+  const closing = html.slice(
+    html.indexOf('<!-- ================= PENUTUP ================= -->'),
+    html.indexOf('<!-- ================= FOOTER ATELIER CREDIT')
+  );
+  assert.match(closing, /TURUT MENGUNDANG/i);
+  assert.match(closing, /PIHAK WANITA/i);
+  assert.match(closing, /Bapak Agus Abdul Salam \(Alm\)/i);
+  assert.match(closing, /Ibu Ai Suryati/i);
+  assert.match(closing, /PIHAK PRIA/i);
+  assert.match(closing, /Bapak Hasim Daud/i);
+  assert.match(closing, /Ibu Ratini \(Almh\)/i);
+  assert.match(closing, /Ibu Kusmiati/i);
+  assert.doesNotMatch(closing, /Aep Saepullah|Maryam Oyom|Sahidin|Ibu Noneng/i);
+});
+
 test('invitation auto-scrolls after opening and stops on manual interaction', () => {
   const html = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
   assert.match(html, /startAutoScroll\(\)/);
   assert.match(html, /stopAutoScroll\(\)/);
   assert.match(html, /(?:wheel|touchstart|pointerdown)/);
   assert.match(html, /prefers-reduced-motion/);
+  assert.match(html, /pendingPixels \+= delta \* 0\.07/);
 });
 
 test('auto-scroll advances on browsers that round each scrollBy call to whole pixels', () => {
