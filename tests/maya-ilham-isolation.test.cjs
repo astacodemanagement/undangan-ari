@@ -17,6 +17,11 @@ test('invitation contains Maya and Ilham content only', () => {
   for (const expected of [
     'Maya Septiari',
     'Ilham Pauzi',
+    'Bapak Agus Abdul Salam (Alm)',
+    'Ibu Ai Suryati',
+    'Bapak Hasim Daud',
+    'Ibu Ratini (Almh)',
+    'Ibu Kusmiati',
     'Mesjid Nurul Ihsan',
     'Lapang Parkiran TK-IT Fatimah',
     '08:00 WIB',
@@ -26,6 +31,33 @@ test('invitation contains Maya and Ilham content only', () => {
   }
   assert.doesNotMatch(html, /Shofa\s*(?:&amp;|&)\s*Ari/i);
   assert.doesNotMatch(html, /Gedung Renald/i);
+});
+
+test('unprovided couple content is removed', () => {
+  const html = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
+  assert.doesNotMatch(html, /assets\/(?:shofa-half-body|ari-half-body|couple-121212)\.webp/i);
+  assert.doesNotMatch(html, /Foto sementara/i);
+  assert.match(html, /\.unprovided-section,[\s\S]*#love-reaction-box\s*\{\s*display:\s*none/i);
+  assert.match(html, /class="unprovided-section" aria-hidden="true"/i);
+});
+
+test('provided journey contains only the supplied wedding milestone', () => {
+  const html = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
+  assert.match(html, /id="story"/i);
+  assert.match(html, /A Journey Written by Allah/i);
+  assert.match(html, /step:\s*"01"/);
+  assert.match(html, /tag:\s*"26 Desember 2026"/);
+  assert.match(html, /title:\s*"The Beginning of Forever"/);
+  assert.match(html, /InsyaAllah menjadi awal perjalanan Maya dan Ilham/);
+  assert.equal((html.match(/step:\s*"\d+"/g) || []).length, 1);
+});
+
+test('invitation auto-scrolls after opening and stops on manual interaction', () => {
+  const html = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
+  assert.match(html, /startAutoScroll\(\)/);
+  assert.match(html, /stopAutoScroll\(\)/);
+  assert.match(html, /(?:wheel|touchstart|pointerdown)/);
+  assert.match(html, /prefers-reduced-motion/);
 });
 
 test('Wedding Gift is absent', () => {
@@ -69,17 +101,12 @@ test('all local invitation references exist inside the isolated site', () => {
   }
 });
 
-test('RSVP and love never report success without a Supabase write', () => {
+test('RSVP never reports success without a Supabase write', () => {
   const html = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
   const submit = html.slice(
     html.indexOf('async submitWish()'),
     html.indexOf('renderVals()', html.indexOf('async submitWish()'))
   );
-  const love = html.slice(
-    html.indexOf('tapLove:'),
-    html.indexOf('wishSearchVal:', html.indexOf('tapLove:'))
-  );
-
   assert.ok(submit.indexOf('if (!this.supabase)') >= 0, 'RSVP needs an offline guard');
   assert.ok(
     submit.indexOf('if (!this.supabase)') < submit.indexOf('const newRecord'),
@@ -88,11 +115,5 @@ test('RSVP and love never report success without a Supabase write', () => {
   assert.ok(
     submit.indexOf('await this.supabase.from("wishes").insert') < submit.indexOf('sent: true'),
     'RSVP success must follow the database insert'
-  );
-
-  assert.ok(love.indexOf('if (!this.supabase)') >= 0, 'love needs an offline guard');
-  assert.ok(
-    love.indexOf('await this.supabase.from("wishes").insert') < love.indexOf('const nextLove'),
-    'love count must increment only after the database insert'
   );
 });
