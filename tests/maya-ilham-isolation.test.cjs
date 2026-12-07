@@ -77,7 +77,7 @@ test('invitation auto-scrolls after opening and stops on manual interaction', ()
   assert.match(html, /stopAutoScroll\(\)/);
   assert.match(html, /(?:wheel|touchstart|pointerdown)/);
   assert.match(html, /prefers-reduced-motion/);
-  assert.match(html, /pendingPixels \+= delta \* 0\.30/);
+  assert.match(html, /pendingPixels \+= delta \* 0\.60/);
 });
 
 test('auto-scroll advances on browsers that round each scrollBy call to whole pixels', () => {

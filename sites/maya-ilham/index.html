@@ -2030,7 +2030,7 @@ class Component extends DCLogic {
           this.stopAutoScroll();
           return;
         }
-        pendingPixels += delta * 0.30;
+        pendingPixels += delta * 0.60;
         const wholePixels = Math.floor(pendingPixels);
         if (wholePixels > 0) {
           window.scrollBy(0, wholePixels);
